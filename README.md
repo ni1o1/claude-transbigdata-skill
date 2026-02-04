@@ -27,20 +27,20 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/ni1o1/claude-transbigdata-skill.git
+git clone https://github.com/ni1o1/claude-skill-transbigdata.git
 
 # 使用 --plugin-dir 加载插件
-claude --plugin-dir ./claude-transbigdata-skill
+claude --plugin-dir ./claude-skill-transbigdata
 ```
 
 #### 方法二：复制 Skills 到全局目录
 
 ```bash
 # 克隆仓库
-git clone https://github.com/ni1o1/claude-transbigdata-skill.git
+git clone https://github.com/ni1o1/claude-skill-transbigdata.git
 
 # 复制到全局技能目录
-cp -r claude-transbigdata-skill/skills/* ~/.claude/skills/
+cp -r claude-skill-transbigdata/skills/* ~/.claude/skills/
 ```
 
 #### 方法三：项目级安装
@@ -48,7 +48,7 @@ cp -r claude-transbigdata-skill/skills/* ~/.claude/skills/
 ```bash
 # 在你的项目目录下
 mkdir -p .claude/skills
-cp -r /path/to/claude-transbigdata-skill/skills/* .claude/skills/
+cp -r /path/to/claude-skill-transbigdata/skills/* .claude/skills/
 ```
 
 ### 使用方法
@@ -80,7 +80,7 @@ cp -r /path/to/claude-transbigdata-skill/skills/* .claude/skills/
 ### 项目结构
 
 ```
-claude-transbigdata-skill/
+claude-skill-transbigdata/
 ├── .claude-plugin/
 │   └── plugin.json          # 插件清单文件
 ├── skills/
@@ -137,20 +137,20 @@ A [TransBigData](https://github.com/ni1o1/transbigdata) plugin for [Claude Code]
 
 ```bash
 # Clone the repository
-git clone https://github.com/ni1o1/claude-transbigdata-skill.git
+git clone https://github.com/ni1o1/claude-skill-transbigdata.git
 
 # Load plugin with --plugin-dir
-claude --plugin-dir ./claude-transbigdata-skill
+claude --plugin-dir ./claude-skill-transbigdata
 ```
 
 #### Option 2: Copy Skills to Global Directory
 
 ```bash
 # Clone the repository
-git clone https://github.com/ni1o1/claude-transbigdata-skill.git
+git clone https://github.com/ni1o1/claude-skill-transbigdata.git
 
 # Copy to global skills directory
-cp -r claude-transbigdata-skill/skills/* ~/.claude/skills/
+cp -r claude-skill-transbigdata/skills/* ~/.claude/skills/
 ```
 
 #### Option 3: Project-level Installation
@@ -158,7 +158,7 @@ cp -r claude-transbigdata-skill/skills/* ~/.claude/skills/
 ```bash
 # In your project directory
 mkdir -p .claude/skills
-cp -r /path/to/claude-transbigdata-skill/skills/* .claude/skills/
+cp -r /path/to/claude-skill-transbigdata/skills/* .claude/skills/
 ```
 
 ### Usage
@@ -177,7 +177,7 @@ After installation, in Claude Code you can:
 ### Project Structure
 
 ```
-claude-transbigdata-skill/
+claude-skill-transbigdata/
 ├── .claude-plugin/
 │   └── plugin.json          # Plugin manifest
 ├── skills/
