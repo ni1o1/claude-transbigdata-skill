@@ -1,9 +1,9 @@
 ---
 name: transbigdata-preprocess
-description: 使用 TransBigData 进行数据预处理与质量评估。适用于数据质量检查、采样间隔分析、边界过滤、ID重编号等任务。
+description: "使用 TransBigData 进行数据预处理与质量评估。适用于GPS数据质量检查、采样间隔分析、边界过滤、ID重编号等任务。Use when the user needs to assess data quality, filter GPS points by geographic bounds, analyze sampling intervals, or re-index vehicle/device IDs in transportation trajectory data using TransBigData."
 ---
 
-# TransBigData 数据预处理指南
+# TransBigData 数据预处理
 
 ## 安装
 
@@ -11,146 +11,77 @@ description: 使用 TransBigData 进行数据预处理与质量评估。适用�
 pip install transbigdata
 ```
 
-## 数据质量评估
+## 核心函数
 
-### 1. 数据概览 - `data_summary()`
-
-输出数据集的基本统计信息。
+### 数据质量评估
 
 ```python
 import transbigdata as tbd
 
-tbd.data_summary(
-    data,
-    col=['VehicleNum', 'Time'],
-    show_sample_duration=True,
-    roundnum=2
-)
+# 数据概览（记录数、设备数、时间范围、采样间隔分布）
+tbd.data_summary(data, col=['VehicleNum', 'Time'], show_sample_duration=True)
+
+# 计算采样间隔（返回含 'duration' 列的 DataFrame，单位秒）
+data = tbd.sample_duration(data, col=['VehicleNum', 'Time'])
+print(f"采样间隔: 均值={data['duration'].mean():.1f}s, 中位数={data['duration'].median():.1f}s")
 ```
 
-**输出内容**:
-- 数据记录数
-- 车辆/设备数
-- 时间范围
-- 采样间隔分布
-
-### 2. 采样间隔分析 - `sample_duration()`
-
-计算每条记录与前一条的时间间隔。
+### 边界过滤
 
 ```python
-data_with_duration = tbd.sample_duration(
-    data,
-    col=['VehicleNum', 'Time']
-)
-# 返回包含 'duration' 列的 DataFrame（单位：秒）
-```
-
-## 数据过滤
-
-### 3. 边界框过滤 - `clean_outofbounds()`
-
-根据矩形边界过滤数据。
-
-```python
-# 只保留研究范围内的数据
+# 矩形边界过滤
 bounds = [113.75, 22.4, 114.62, 22.86]  # [lon_min, lat_min, lon_max, lat_max]
+data = tbd.clean_outofbounds(data, bounds=bounds, col=['Lng', 'Lat'])
+assert len(data) > 0, "边界过滤后数据为空，请检查 bounds 是否覆盖数据范围"
 
-data_clean = tbd.clean_outofbounds(
-    data,
-    bounds=bounds,
-    col=['Lng', 'Lat']
-)
-```
-
-### 4. 多边形过滤 - `clean_outofshape()`
-
-根据任意形状的地理边界过滤数据。
-
-```python
+# 多边形过滤（更精确）
 import geopandas as gpd
-
-# 加载研究区域边界
 area = gpd.read_file('study_area.shp')
-
-data_clean = tbd.clean_outofshape(
-    data,
-    shape=area,
-    col=['Lng', 'Lat'],
-    accuracy=500  # 栅格精度，值越小越精确
-)
+data = tbd.clean_outofshape(data, shape=area, col=['Lng', 'Lat'], accuracy=500)
 ```
 
-## ID 重编号
-
-### 5. 按时间间隔重编号 - `id_reindex()`
-
-当同一ID的记录时间间隔过大时，视为不同个体。
+### ID 重编号
 
 ```python
-data_reindex = tbd.id_reindex(
-    data,
-    col='VehicleNum',
-    timegap=7200,        # 时间阈值（秒），超过则分配新ID
-    timecol='Time',
-    new=False,           # False: 保持相同ID索引一致
-    suffix='_new'
-)
+# 按时间间隔: 同一ID超过阈值视为不同个体（出租车常用 timegap=7200）
+data = tbd.id_reindex(data, col='VehicleNum', timegap=7200, timecol='Time', suffix='_new')
+
+# 按距离间隔: 同一ID相邻记录距离过大视为不同个体（手机信令常用）
+data = tbd.id_reindex_disgap(data, col='VehicleNum', disgap=1000, suffix='_new')
 ```
 
-### 6. 按距离间隔重编号 - `id_reindex_disgap()`
-
-当同一ID的相邻记录距离过大时，视为不同个体。
-
-```python
-data_reindex = tbd.id_reindex_disgap(
-    data,
-    col='VehicleNum',
-    disgap=1000,         # 距离阈值（米）
-    suffix='_new'
-)
-```
-
-## 完整示例：数据预处理流程
+## 完整示例：GPS 数据预处理流程
 
 ```python
 import pandas as pd
-import geopandas as gpd
 import transbigdata as tbd
 
 # 1. 加载数据
 data = pd.read_csv('gps_data.csv')
 data['Time'] = pd.to_datetime(data['Time'])
+print(f"原始数据: {len(data)} 条, {data['VehicleNum'].nunique()} 台设备")
 
 # 2. 数据质量检查
-print("=== 数据概览 ===")
 tbd.data_summary(data, col=['VehicleNum', 'Time'])
 
-# 3. 添加采样间隔列
+# 3. 采样间隔分析
 data = tbd.sample_duration(data, col=['VehicleNum', 'Time'])
-print(f"采样间隔统计: 均值={data['duration'].mean():.1f}秒, 中位数={data['duration'].median():.1f}秒")
+print(f"采样间隔: 均值={data['duration'].mean():.1f}s, 中位数={data['duration'].median():.1f}s")
 
 # 4. 边界过滤（深圳范围）
+n_before = len(data)
 bounds = [113.75, 22.4, 114.62, 22.86]
 data = tbd.clean_outofbounds(data, bounds=bounds, col=['Lng', 'Lat'])
-print(f"边界过滤后: {len(data)} 条记录")
+print(f"边界过滤: {n_before} → {len(data)} 条 (移除 {n_before - len(data)} 条)")
+assert len(data) > 0, "过滤后数据为空，请调整 bounds 范围"
 
 # 5. ID重编号（处理长时间断点）
 data = tbd.id_reindex(data, col='VehicleNum', timegap=3600, timecol='Time')
-print(f"重编号后车辆数: {data['VehicleNum_new'].nunique()}")
+print(f"重编号后: {data['VehicleNum_new'].nunique()} 台设备")
 
-# 6. 保存处理后的数据
+# 6. 保存
 data.to_csv('gps_data_cleaned.csv', index=False)
 ```
-
-## 使用建议
-
-1. **先检查后处理**: 使用 `data_summary()` 了解数据质量
-2. **边界过滤顺序**: 先用边界框快速过滤，再用多边形精确过滤
-3. **ID重编号**:
-   - 出租车数据通常用时间间隔（2小时）
-   - 手机信令数据可能需要用距离间隔
-4. **采样间隔**: 了解数据采样频率有助于后续参数设置
 
 ## 参考文档
 

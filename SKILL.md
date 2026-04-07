@@ -1,11 +1,9 @@
 ---
 name: transbigdata
-description: TransBigData 交通时空大数据分析工具集。适用于轨迹数据栅格化、轨迹清洗处理、出租车OD提取、公交地铁网络分析、坐标转换、数据可视化等交通大数据分析任务。
+description: "TransBigData 交通时空大数据分析工具集。适用于轨迹数据栅格化、轨迹清洗处理、出租车OD提取、公交地铁网络分析、坐标转换、数据可视化等交通大数据分析任务。Use when the user mentions GPS trajectory data, transportation big data, taxi OD extraction, transit network analysis, coordinate conversion (WGS84/GCJ02/BD09), grid binning, or the TransBigData library."
 ---
 
 # TransBigData 交通时空大数据分析
-
-TransBigData 是一个用于交通时空大数据处理、分析与可视化的 Python 库。本插件提供了完整的使用指南。
 
 ## 安装
 
@@ -28,9 +26,7 @@ pip install transbigdata
 | **公交地铁** | 地铁网络建模、最短路径、换乘分析、公交到站识别 | `/transbigdata:transbigdata-metroline` |
 | **数据获取** | 获取公交线路站点、行政区划、等时圈 | `/transbigdata:transbigdata-getdata` |
 
-## 快速开始
-
-### 典型工作流：出租车数据分析
+## 快速开始：出租车数据分析
 
 ```python
 import pandas as pd
@@ -43,13 +39,17 @@ data['Time'] = pd.to_datetime(data['Time'])
 # 2. 数据预处理（参考 transbigdata-preprocess）
 bounds = [113.75, 22.4, 114.62, 22.86]  # 深圳范围
 data = tbd.clean_outofbounds(data, bounds=bounds, col=['Lng', 'Lat'])
+assert len(data) > 0, "边界过滤后数据为空，请检查 bounds 范围"
 
 # 3. 轨迹清洗（参考 transbigdata-traj）
+n_before = len(data)
 data = tbd.traj_clean_redundant(data, col=['VehicleNum', 'Time', 'Lng', 'Lat'])
 data = tbd.traj_clean_drift(data, col=['VehicleNum', 'Time', 'Lng', 'Lat'])
+print(f"清洗: {n_before} → {len(data)} 条 (移除 {n_before - len(data)} 条)")
 
 # 4. OD提取（参考 transbigdata-taxi）
 od_data = tbd.taxigps_to_od(data, col=['VehicleNum', 'Time', 'Lng', 'Lat', 'OpenStatus'])
+assert len(od_data) > 0, "OD提取结果为空，请检查 OpenStatus 字段"
 
 # 5. 栅格化分析（参考 transbigdata-grid）
 params = tbd.area_to_params(bounds, accuracy=500)  # 500米栅格
@@ -63,19 +63,13 @@ gdf = gpd.GeoDataFrame(grid_count, geometry='geometry', crs='EPSG:4326')
 gdf.plot(column='count', cmap='YlOrRd', legend=True)
 ```
 
-## 常用默认配置
+## 推荐工作流顺序
 
-- **栅格精度**: 500米（城市级）或 1公里（区域级）
-- **栅格类型**: 方形栅格（`method='rect'`）
-- **停留判定**: 1800秒（30分钟）
-- **漂移清洗**: 速度上限 80-100 km/h
+1. **坐标问题优先**: 高德/百度数据先用 `transbigdata-coordinates` 转换到 WGS84
+2. **数据清洗**: `transbigdata-preprocess` 质量检查 → `transbigdata-traj` 轨迹清洗
+3. **分析**: OD提取 → 栅格化 → 可视化
 
-## 使用建议
-
-1. **新手入门**: 从 `transbigdata-grid`（栅格化）开始，这是最核心的功能
-2. **数据清洗**: 先用 `transbigdata-preprocess` 检查数据质量，再用 `transbigdata-traj` 清洗
-3. **出租车分析**: 按顺序使用 预处理 → 轨迹清洗 → OD提取 → 栅格化 → 可视化
-4. **坐标问题**: 如果数据来自高德/百度地图，先用 `transbigdata-coordinates` 转换坐标
+**默认参数**: 栅格500m（城市级）/ 1km（区域级）, 停留判定1800s, 漂移速度上限80-100 km/h
 
 ## 参考文档
 
