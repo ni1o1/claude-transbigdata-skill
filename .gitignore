@@ -21,3 +21,6 @@ Thumbs.db
 # Temp
 *.tmp
 *.temp
+
+# Happy canvas (local only)
+.happy-canvas/

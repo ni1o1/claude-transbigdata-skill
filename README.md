@@ -1,4 +1,6 @@
-# Claude Code TransBigData Plugin
+# transbigdata-skill
+
+**A portable Agent Skill (`SKILL.md`) for the [`transbigdata`](https://github.com/ni1o1/transbigdata) Python library.**
 
 [English](#english) | [中文](#中文)
 
@@ -6,101 +8,120 @@
 
 ## 中文
 
-为 [Claude Code](https://claude.ai/code) 提供的 [TransBigData](https://github.com/ni1o1/transbigdata) 插件，帮助 Claude 更好地使用 TransBigData 进行交通时空大数据分析。
+### 命名区分
 
-### 功能模块
+| 名称 | 是什么 |
+|------|--------|
+| `transbigdata` | **Python 库**，`pip install transbigdata`，代码里导入为 `tbd` |
+| `transbigdata-skill` | **本仓库提供的 Agent Skill**（标准 `SKILL.md` 格式） |
+| `transbigdata-skill`（GitHub） | 仓库名，见 https://github.com/ni1o1/transbigdata-skill |
 
-| Skill | 功能 | 调用命令 |
-|-------|------|----------|
-| **transbigdata-grid** | 栅格化（默认500m/1km方形栅格） | `/transbigdata:transbigdata-grid` |
-| **transbigdata-traj** | 轨迹处理（清洗、平滑、分段、停留识别） | `/transbigdata:transbigdata-traj` |
-| **transbigdata-preprocess** | 数据预处理与质量评估 | `/transbigdata:transbigdata-preprocess` |
-| **transbigdata-coordinates** | 坐标系转换（WGS84/GCJ02/BD09） | `/transbigdata:transbigdata-coordinates` |
-| **transbigdata-visualize** | 可视化（热力图、轨迹、OD流向） | `/transbigdata:transbigdata-visualize` |
-| **transbigdata-taxi** | 出租车GPS数据处理（OD提取） | `/transbigdata:transbigdata-taxi` |
-| **transbigdata-metroline** | 公交地铁网络建模与路径分析 | `/transbigdata:transbigdata-metroline` |
-| **transbigdata-getdata** | 数据获取（公交、行政区划、等时圈） | `/transbigdata:transbigdata-getdata` |
+本仓库**不包含** `transbigdata` 库的源码。
 
-### 安装方法
+### 兼容性
 
-#### 方法一：作为 Plugin 安装（推荐）
+这是一个标准 `SKILL.md` skill，**不绑定 Claude Code**。任何支持 skills 的 agent runtime 都可以使用：
+
+| Runtime | 安装位置 |
+|---------|----------|
+| Claude Code | `~/.claude/skills/` 或项目 `.claude/skills/` |
+| Codex | `~/.codex/skills/` |
+| 其他 | 对应 runtime 的 skills 目录 |
+
+`.claude-plugin/` 只是可选的 Claude Code 插件打包，不影响 skill 在其他 runtime 中使用。
+
+### 能做什么
+
+| 任务 | 参考文件 |
+|------|----------|
+| GPS 点映射到栅格、网格聚合、空间分箱、Geohash | `reference/grid.md` |
+| 轨迹清洗、平滑、分段、停留识别、路网匹配 | `reference/traj.md` |
+| 数据质量检查、采样间隔、边界过滤、ID 重编号 | `reference/preprocess.md` |
+| 出租车状态清洗、OD 提取、载客/空驶分离 | `reference/taxi.md` |
+| WGS84 / GCJ-02（火星坐标）/ BD-09 互转、距离计算 | `reference/coordinates.md` |
+| 热力图、轨迹动画、OD 流向图、底图、置信椭圆 | `reference/visualize.md` |
+| 地铁网络建模、最短路径、公交 GPS 到站识别 | `reference/metroline.md` |
+| 获取公交线路站点、行政区划、等时圈 | `reference/getdata.md` |
+
+### 设计要点
+
+- **任务词触发**：description 以「栅格化」「网格聚合」「火星坐标」等任务词开头，即使用户没提 `transbigdata` 也会触发。
+- **坐标系闸门**：栅格化之前强制判定 WGS84 / GCJ-02 / BD-09，避免一半转换、一半不转。
+- **完成判据**：每个 reference 的示例都带断言（点数守恒、越界索引、转换偏移），不是「跑通就算完成」。
+- **渐进披露**：顶层只保留流程和路由，细节按任务加载。
+
+### 安装
+
+#### 方法一：复制 skill（通用，推荐）
 
 ```bash
-# 克隆仓库
-git clone https://github.com/ni1o1/claude-skill-transbigdata.git
+git clone https://github.com/ni1o1/transbigdata-skill.git
 
-# 使用 --plugin-dir 加载插件
-claude --plugin-dir ./claude-skill-transbigdata
+# Claude Code
+cp -r transbigdata-skill/skills/transbigdata-skill ~/.claude/skills/
+
+# Codex
+cp -r transbigdata-skill/skills/transbigdata-skill ~/.codex/skills/
 ```
 
-#### 方法二：复制 Skills 到全局目录
+#### 方法二：Claude Code Plugin（可选）
 
 ```bash
-# 克隆仓库
-git clone https://github.com/ni1o1/claude-skill-transbigdata.git
-
-# 复制到全局技能目录
-cp -r claude-skill-transbigdata/skills/* ~/.claude/skills/
+git clone https://github.com/ni1o1/transbigdata-skill.git
+claude --plugin-dir ./transbigdata-skill
 ```
 
 #### 方法三：项目级安装
 
 ```bash
-# 在你的项目目录下
 mkdir -p .claude/skills
-cp -r /path/to/claude-skill-transbigdata/skills/* .claude/skills/
+cp -r /path/to/transbigdata-skill/skills/transbigdata-skill .claude/skills/
 ```
 
-### 使用方法
+使用其他 runtime 时，把目标目录换成它的项目级 skills 目录即可。
 
-安装后，在 Claude Code 中可以：
+### 使用
 
-1. **直接调用**：输入 `/transbigdata:transbigdata-grid` 等命令（Plugin 方式）或 `/transbigdata-grid`（Skills 复制方式）
-2. **自动触发**：当你询问栅格化、轨迹处理等相关问题时，Claude 会自动加载对应的 skill
+1. **自动触发**：直接描述任务，例如「把这批 GPS 点按 500 米网格聚合」「高德坐标转成 WGS84」。
+2. **显式调用**：
+   - 复制安装后：`/transbigdata-skill`
+   - Claude Code Plugin 方式：`/transbigdata:transbigdata-skill`
 
 ### 示例
 
 ```
-# 询问栅格化
-> 如何将GPS数据转换为500米栅格？
-
-# 询问轨迹处理
-> 帮我清洗出租车轨迹数据中的漂移点
-
-# 询问坐标转换
-> 如何将高德坐标转换为WGS84？
+> 把这批 GPS 点按 500 米网格聚合
+> 火星坐标怎么转成 WGS84？
+> 清洗出租车轨迹并提取 OD
+> 用六边形栅格统计共享单车热点
+> 这批轨迹数据先做质量检查，再栅格化
 ```
 
 ### 依赖
 
 - Python 3.7+
-- TransBigData: `pip install transbigdata`
-- 可选：keplergl（用于交互式可视化）
+- `pip install transbigdata`
+- 可选：`keplergl`（交互式可视化）、`geopandas`、`matplotlib`
 
 ### 项目结构
 
 ```
-claude-skill-transbigdata/
+transbigdata-skill/
 ├── .claude-plugin/
-│   └── plugin.json          # 插件清单文件
+│   └── plugin.json              # 可选的 Claude Code 插件清单
 ├── skills/
-│   ├── transbigdata-grid/
-│   │   ├── SKILL.md
-│   │   └── examples.md
-│   ├── transbigdata-traj/
-│   │   └── SKILL.md
-│   ├── transbigdata-preprocess/
-│   │   └── SKILL.md
-│   ├── transbigdata-coordinates/
-│   │   └── SKILL.md
-│   ├── transbigdata-visualize/
-│   │   └── SKILL.md
-│   ├── transbigdata-taxi/
-│   │   └── SKILL.md
-│   ├── transbigdata-metroline/
-│   │   └── SKILL.md
-│   └── transbigdata-getdata/
-│       └── SKILL.md
+│   └── transbigdata-skill/
+│       ├── SKILL.md             # 实际加载的 skill
+│       └── reference/           # 8 个按需加载的参考文件
+│           ├── grid.md
+│           ├── coordinates.md
+│           ├── preprocess.md
+│           ├── traj.md
+│           ├── taxi.md
+│           ├── visualize.md
+│           ├── metroline.md
+│           └── getdata.md
+├── SKILL.md                     # 仓库入口说明
 ├── README.md
 ├── LICENSE
 └── .gitignore
@@ -109,104 +130,104 @@ claude-skill-transbigdata/
 ### 相关链接
 
 - [TransBigData 官方文档](https://transbigdata.readthedocs.io/)
-- [TransBigData GitHub](https://github.com/ni1o1/transbigdata)
+- [TransBigData Python 库](https://github.com/ni1o1/transbigdata)
+- [本仓库](https://github.com/ni1o1/transbigdata-skill)
 - [Claude Code Plugins 文档](https://docs.anthropic.com/en/docs/claude-code/plugins)
 
 ---
 
 ## English
 
-A [TransBigData](https://github.com/ni1o1/transbigdata) plugin for [Claude Code](https://claude.ai/code) to help Claude better analyze transportation spatiotemporal big data.
+### What is what
 
-### Modules
+| Name | Description |
+|------|-------------|
+| `transbigdata` | The **Python library** (`pip install transbigdata`, imported as `tbd`) |
+| `transbigdata-skill` | The **Agent Skill** provided by this repository (standard `SKILL.md`) |
+| `transbigdata-skill` (GitHub) | Repository name: https://github.com/ni1o1/transbigdata-skill |
 
-| Skill | Function | Command |
-|-------|----------|---------|
-| **transbigdata-grid** | Gridding (default 500m/1km square grids) | `/transbigdata:transbigdata-grid` |
-| **transbigdata-traj** | Trajectory processing (cleaning, smoothing, segmentation) | `/transbigdata:transbigdata-traj` |
-| **transbigdata-preprocess** | Data preprocessing & quality assessment | `/transbigdata:transbigdata-preprocess` |
-| **transbigdata-coordinates** | Coordinate conversion (WGS84/GCJ02/BD09) | `/transbigdata:transbigdata-coordinates` |
-| **transbigdata-visualize** | Visualization (heatmap, trajectory, OD flow) | `/transbigdata:transbigdata-visualize` |
-| **transbigdata-taxi** | Taxi GPS data processing (OD extraction) | `/transbigdata:transbigdata-taxi` |
-| **transbigdata-metroline** | Transit network modeling & routing | `/transbigdata:transbigdata-metroline` |
-| **transbigdata-getdata** | Data acquisition (bus, admin boundaries, isochrone) | `/transbigdata:transbigdata-getdata` |
+This repository does **not** contain the source code of the `transbigdata` library.
+
+### Compatibility
+
+This is a standard `SKILL.md` skill and is **not tied to Claude Code**. It works with any agent runtime that supports skills:
+
+| Runtime | Install location |
+|---------|------------------|
+| Claude Code | `~/.claude/skills/` or project `.claude/skills/` |
+| Codex | `~/.codex/skills/` |
+| Other | Your runtime's skills directory |
+
+`.claude-plugin/` is optional Claude Code packaging and does not affect use in other runtimes.
+
+### Capabilities
+
+| Task | Reference |
+|------|-----------|
+| Gridding GPS points, spatial binning, Geohash | `reference/grid.md` |
+| Trajectory cleaning, smoothing, segmentation, stay detection, map matching | `reference/traj.md` |
+| Data quality checks, sampling intervals, boundary filtering, ID reindexing | `reference/preprocess.md` |
+| Taxi status cleaning, OD extraction, occupied/idle separation | `reference/taxi.md` |
+| WGS84 / GCJ-02 / BD-09 conversion, distance calculation | `reference/coordinates.md` |
+| Heatmaps, trajectory animation, OD flow maps, basemaps, confidence ellipses | `reference/visualize.md` |
+| Metro network modeling, shortest paths, bus arrival detection | `reference/metroline.md` |
+| Bus lines/stops, administrative boundaries, isochrones | `reference/getdata.md` |
+
+### Design
+
+- **Task-word triggers**: the description leads with task vocabulary such as gridding, spatial binning, and GCJ-02, so the skill fires even when the user does not mention `transbigdata`.
+- **Coordinate gate**: WGS84 / GCJ-02 / BD-09 must be resolved before gridding, preventing mixed-CRS analysis.
+- **Completion criteria**: examples include assertions for point conservation, out-of-range grid IDs, and conversion shifts.
+- **Progressive disclosure**: the top-level `SKILL.md` keeps the workflow and router; details load on demand.
 
 ### Installation
 
-#### Option 1: Install as Plugin (Recommended)
+#### Option 1: Copy the skill (portable, recommended)
 
 ```bash
-# Clone the repository
-git clone https://github.com/ni1o1/claude-skill-transbigdata.git
+git clone https://github.com/ni1o1/transbigdata-skill.git
 
-# Load plugin with --plugin-dir
-claude --plugin-dir ./claude-skill-transbigdata
+# Claude Code
+cp -r transbigdata-skill/skills/transbigdata-skill ~/.claude/skills/
+
+# Codex
+cp -r transbigdata-skill/skills/transbigdata-skill ~/.codex/skills/
 ```
 
-#### Option 2: Copy Skills to Global Directory
+#### Option 2: Claude Code Plugin (optional)
 
 ```bash
-# Clone the repository
-git clone https://github.com/ni1o1/claude-skill-transbigdata.git
-
-# Copy to global skills directory
-cp -r claude-skill-transbigdata/skills/* ~/.claude/skills/
+git clone https://github.com/ni1o1/transbigdata-skill.git
+claude --plugin-dir ./transbigdata-skill
 ```
 
-#### Option 3: Project-level Installation
+#### Option 3: Project-level
 
 ```bash
-# In your project directory
 mkdir -p .claude/skills
-cp -r /path/to/claude-skill-transbigdata/skills/* .claude/skills/
+cp -r /path/to/transbigdata-skill/skills/transbigdata-skill .claude/skills/
 ```
+
+For other runtimes, use their project-level skills directory.
 
 ### Usage
 
-After installation, in Claude Code you can:
-
-1. **Direct invocation**: Type `/transbigdata:transbigdata-grid` etc. (Plugin mode) or `/transbigdata-grid` (Skills copy mode)
-2. **Auto-trigger**: Claude will automatically load relevant skills when you ask about gridding, trajectory processing, etc.
+1. **Auto-trigger**: describe the task, e.g. "bin these GPS points into 500 m grids" or "convert GCJ-02 coordinates to WGS84".
+2. **Explicit invocation**:
+   - Global copy: `/transbigdata-skill`
+   - Claude Code Plugin mode: `/transbigdata:transbigdata-skill`
 
 ### Dependencies
 
 - Python 3.7+
-- TransBigData: `pip install transbigdata`
-- Optional: keplergl (for interactive visualization)
-
-### Project Structure
-
-```
-claude-skill-transbigdata/
-├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest
-├── skills/
-│   ├── transbigdata-grid/
-│   │   ├── SKILL.md
-│   │   └── examples.md
-│   ├── transbigdata-traj/
-│   │   └── SKILL.md
-│   ├── transbigdata-preprocess/
-│   │   └── SKILL.md
-│   ├── transbigdata-coordinates/
-│   │   └── SKILL.md
-│   ├── transbigdata-visualize/
-│   │   └── SKILL.md
-│   ├── transbigdata-taxi/
-│   │   └── SKILL.md
-│   ├── transbigdata-metroline/
-│   │   └── SKILL.md
-│   └── transbigdata-getdata/
-│       └── SKILL.md
-├── README.md
-├── LICENSE
-└── .gitignore
-```
+- `pip install transbigdata`
+- Optional: `keplergl`, `geopandas`, `matplotlib`
 
 ### Links
 
 - [TransBigData Documentation](https://transbigdata.readthedocs.io/)
-- [TransBigData GitHub](https://github.com/ni1o1/transbigdata)
+- [TransBigData Python library](https://github.com/ni1o1/transbigdata)
+- [This repository](https://github.com/ni1o1/transbigdata-skill)
 - [Claude Code Plugins Documentation](https://docs.anthropic.com/en/docs/claude-code/plugins)
 
 ---

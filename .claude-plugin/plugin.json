@@ -1,17 +1,20 @@
 {
   "name": "transbigdata",
-  "description": "TransBigData skills for transportation spatiotemporal big data analysis - gridding, trajectory processing, visualization, and more",
-  "version": "1.0.0",
+  "description": "Portable Agent Skill (SKILL.md) for the transbigdata Python library - gridding, trajectory processing, coordinate conversion, taxi OD, transit networks, visualization",
+  "version": "2.0.0",
   "author": {
     "name": "ni1o1"
   },
-  "homepage": "https://github.com/ni1o1/transbigdata",
+  "homepage": "https://github.com/ni1o1/transbigdata-skill",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ni1o1/claude-skill-transbigdata"
+    "url": "https://github.com/ni1o1/transbigdata-skill"
   },
   "license": "MIT",
   "keywords": [
+    "agent-skill",
+    "claude-code",
+    "claude-skill",
     "transbigdata",
     "transportation",
     "spatiotemporal",
@@ -19,6 +22,7 @@
     "trajectory",
     "gridding",
     "taxi",
-    "transit"
+    "transit",
+    "coordinate-conversion"
   ]
 }

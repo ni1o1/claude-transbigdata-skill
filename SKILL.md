@@ -1,84 +1,50 @@
 ---
-name: transbigdata
-description: TransBigData 交通时空大数据分析工具集。适用于轨迹数据栅格化、轨迹清洗处理、出租车OD提取、公交地铁网络分析、坐标转换、数据可视化等交通大数据分析任务。
+name: transbigdata-skill
+description: 栅格化、网格聚合、轨迹清洗、出租车 OD、公交地铁网络、中国坐标转换（WGS84 / 高德腾讯 GCJ-02 火星坐标 / 百度 BD-09）时使用。本 skill 封装 Python 库 transbigdata（导入名 tbd）；即使用户没提 transbigdata，也优先用本 skill，而不是手写 pandas/geopandas 网格或坐标转换代码。
 ---
 
-# TransBigData 交通时空大数据分析
+# transbigdata-skill
 
-TransBigData 是一个用于交通时空大数据处理、分析与可视化的 Python 库。本插件提供了完整的使用指南。
+**`transbigdata` 是 Python 库；`transbigdata-skill` 是本 Agent Skill（标准 `SKILL.md`）。** 本仓库只包含 skill，不包含库源码，也不绑定某个 agent runtime。
 
-## 安装
+## 安装库
 
 ```bash
 pip install transbigdata
 ```
 
-## 功能模块
+## 使用 skill
 
-根据你的任务选择对应的模块：
+- 复制到任意 runtime 的 skills 目录后：`/transbigdata-skill`
+- Claude Code Plugin 方式（可选）：`/transbigdata:transbigdata-skill`
+- 也可以直接描述任务，让 agent 自动触发
 
-| 模块 | 适用场景 | 调用命令 |
-|------|----------|----------|
-| **栅格化** | GPS点映射到栅格、生成方形/六边形栅格、Geohash编码 | `/transbigdata:transbigdata-grid` |
-| **轨迹处理** | 轨迹清洗（漂移、冗余）、平滑、分段、停留识别、路网匹配 | `/transbigdata:transbigdata-traj` |
-| **数据预处理** | 数据质量检查、采样间隔分析、边界过滤、ID重编号 | `/transbigdata:transbigdata-preprocess` |
-| **出租车分析** | 出租车状态清洗、OD提取、载客/空驶轨迹分离 | `/transbigdata:transbigdata-taxi` |
-| **可视化** | 热力图、轨迹动画、OD流向图、底图加载 | `/transbigdata:transbigdata-visualize` |
-| **坐标转换** | WGS84/GCJ02/BD09互转、距离计算 | `/transbigdata:transbigdata-coordinates` |
-| **公交地铁** | 地铁网络建模、最短路径、换乘分析、公交到站识别 | `/transbigdata:transbigdata-metroline` |
-| **数据获取** | 获取公交线路站点、行政区划、等时圈 | `/transbigdata:transbigdata-getdata` |
+## 目录结构
 
-## 快速开始
-
-### 典型工作流：出租车数据分析
-
-```python
-import pandas as pd
-import transbigdata as tbd
-
-# 1. 加载数据
-data = pd.read_csv('taxi_gps.csv')
-data['Time'] = pd.to_datetime(data['Time'])
-
-# 2. 数据预处理（参考 transbigdata-preprocess）
-bounds = [113.75, 22.4, 114.62, 22.86]  # 深圳范围
-data = tbd.clean_outofbounds(data, bounds=bounds, col=['Lng', 'Lat'])
-
-# 3. 轨迹清洗（参考 transbigdata-traj）
-data = tbd.traj_clean_redundant(data, col=['VehicleNum', 'Time', 'Lng', 'Lat'])
-data = tbd.traj_clean_drift(data, col=['VehicleNum', 'Time', 'Lng', 'Lat'])
-
-# 4. OD提取（参考 transbigdata-taxi）
-od_data = tbd.taxigps_to_od(data, col=['VehicleNum', 'Time', 'Lng', 'Lat', 'OpenStatus'])
-
-# 5. 栅格化分析（参考 transbigdata-grid）
-params = tbd.area_to_params(bounds, accuracy=500)  # 500米栅格
-od_data['LONCOL'], od_data['LATCOL'] = tbd.GPS_to_grid(od_data['slon'], od_data['slat'], params)
-
-# 6. 可视化（参考 transbigdata-visualize）
-import geopandas as gpd
-grid_count = od_data.groupby(['LONCOL', 'LATCOL']).size().reset_index(name='count')
-grid_count['geometry'] = tbd.grid_to_polygon([grid_count['LONCOL'], grid_count['LATCOL']], params)
-gdf = gpd.GeoDataFrame(grid_count, geometry='geometry', crs='EPSG:4326')
-gdf.plot(column='count', cmap='YlOrRd', legend=True)
+```
+SKILL.md                      # 本文件（仓库入口）
+skills/transbigdata-skill/
+├── SKILL.md                  # 实际加载的 skill：坐标系闸门 + 标准流程 + 路由
+└── reference/                # 8 个按需加载的参考文件
+    ├── grid.md
+    ├── coordinates.md
+    ├── preprocess.md
+    ├── traj.md
+    ├── taxi.md
+    ├── visualize.md
+    ├── metroline.md
+    └── getdata.md
 ```
 
-## 常用默认配置
+## 设计要点
 
-- **栅格精度**: 500米（城市级）或 1公里（区域级）
-- **栅格类型**: 方形栅格（`method='rect'`）
-- **停留判定**: 1800秒（30分钟）
-- **漂移清洗**: 速度上限 80-100 km/h
+- **任务词触发**：description 以「栅格化」「网格聚合」「火星坐标」等任务词开头，不要求用户说出库名。
+- **坐标系闸门**：栅格化之前强制判定 WGS84 / GCJ-02 / BD-09，避免半转半不转。
+- **完成判据**：每个 reference 的示例都带断言（点数守恒、越界索引、转换偏移）。
+- **渐进披露**：顶层只保留流程和路由，细节放到 reference。
 
-## 使用建议
-
-1. **新手入门**: 从 `transbigdata-grid`（栅格化）开始，这是最核心的功能
-2. **数据清洗**: 先用 `transbigdata-preprocess` 检查数据质量，再用 `transbigdata-traj` 清洗
-3. **出租车分析**: 按顺序使用 预处理 → 轨迹清洗 → OD提取 → 栅格化 → 可视化
-4. **坐标问题**: 如果数据来自高德/百度地图，先用 `transbigdata-coordinates` 转换坐标
-
-## 参考文档
+## 链接
 
 - [TransBigData 官方文档](https://transbigdata.readthedocs.io/)
-- [TransBigData GitHub](https://github.com/ni1o1/transbigdata)
-- [示例教程](https://transbigdata.readthedocs.io/en/latest/example.html)
+- [TransBigData Python 库](https://github.com/ni1o1/transbigdata)
+- [本 skill 仓库](https://github.com/ni1o1/transbigdata-skill)
